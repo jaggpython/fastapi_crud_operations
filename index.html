@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>FastAPI CRUD App</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- Bootstrap CSS -->
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+        rel="stylesheet"
+    >
+
+    <!-- Professional Custom Styles -->
+    <style>
+        body {
+            background: linear-gradient(135deg, #f4f7fb, #eef2f7);
+            font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        h1 {
+            font-weight: 600;
+            letter-spacing: -0.5px;
+            color: #1f2937;
+        }
+
+        .app-container {
+            max-width: 1100px;
+        }
+
+        .card {
+            border: none;
+            border-radius: 14px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.06);
+        }
+
+        .card-title {
+            font-weight: 600;
+            color: #111827;
+        }
+
+        .card-header-accent {
+            border-left: 5px solid #2563eb;
+            padding-left: 12px;
+        }
+
+        .form-control {
+            border-radius: 10px;
+            padding: 12px 14px;
+        }
+
+        .form-control:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 0.2rem rgba(37, 99, 235, 0.15);
+        }
+
+        .btn-primary {
+            border-radius: 12px;
+            padding: 12px;
+            font-weight: 500;
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            border: none;
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #1d4ed8, #1e40af);
+        }
+
+        .btn-warning,
+        .btn-danger {
+            border-radius: 8px;
+        }
+
+        table thead th {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            background-color: #f9fafb;
+        }
+
+        table tbody tr:hover {
+            background-color: #f3f6fb;
+        }
+
+        .modal-content {
+            border-radius: 16px;
+            border: none;
+        }
+
+        .modal-header {
+            border-bottom: none;
+        }
+
+        .modal-title {
+            font-weight: 600;
+        }
+
+        .toast {
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        footer {
+            text-align: center;
+            font-size: 0.85rem;
+            color: #6b7280;
+            margin-top: 40px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container app-container py-5">
+    <h1 class="text-center mb-5">FastAPI CRUD App</h1>
+
+    <!-- Add Item -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <h4 class="card-title card-header-accent mb-4">Add Item</h4>
+
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <input class="form-control" id="name" placeholder="Item Name">
+                </div>
+                <div class="col-md-4">
+                    <input class="form-control" id="description" placeholder="Description">
+                </div>
+                <div class="col-md-4">
+                    <input class="form-control" id="price" type="number" step="0.01" placeholder="Price">
+                </div>
+            </div>
+
+            <div class="mt-4">
+                <button class="btn btn-primary w-100" onclick="createItem()">
+                    Add Item
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Items Table -->
+    <div class="card">
+        <div class="card-body">
+            <h4 class="card-title card-header-accent mb-4">Items List</h4>
+
+            <div class="table-responsive">
+                <table class="table align-middle text-center">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Description</th>
+                            <th>Price</th>
+                            <th style="width: 160px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="itemsTable"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        Built with FastAPI & Bootstrap
+    </footer>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Item</h5>
+                <button class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                <input type="hidden" id="editId">
+                <input class="form-control mb-3" id="editName" placeholder="Item Name">
+                <input class="form-control mb-3" id="editDescription" placeholder="Description">
+                <input class="form-control" id="editPrice" type="number" step="0.01" placeholder="Price">
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-primary" onclick="updateItem()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toasts -->
+<div class="toast-container position-fixed top-0 end-0 p-3">
+    <div id="successToast" class="toast text-bg-success border-0">
+        <div class="d-flex">
+            <div class="toast-body" id="successMsg"></div>
+            <button class="btn-close btn-close-white me-2 m-auto"
+                    data-bs-dismiss="toast"></button>
+        </div>
+    </div>
+
+    <div id="errorToast" class="toast text-bg-danger border-0">
+        <div class="d-flex">
+            <div class="toast-body" id="errorMsg"></div>
+            <button class="btn-close btn-close-white me-2 m-auto"
+                    data-bs-dismiss="toast"></button>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    const API_URL = "http://127.0.0.1:8000/items";
+
+    // ✅ DOM references (CRITICAL FIX)
+    const nameInput = document.getElementById("name");
+    const descriptionInput = document.getElementById("description");
+    const priceInput = document.getElementById("price");
+
+    const editIdInput = document.getElementById("editId");
+    const editNameInput = document.getElementById("editName");
+    const editDescriptionInput = document.getElementById("editDescription");
+    const editPriceInput = document.getElementById("editPrice");
+
+    const editModal = new bootstrap.Modal(document.getElementById("editModal"));
+    const successToast = new bootstrap.Toast(document.getElementById("successToast"));
+    const errorToast = new bootstrap.Toast(document.getElementById("errorToast"));
+
+    function showSuccess(msg) {
+        document.getElementById("successMsg").innerText = msg;
+        successToast.show();
+    }
+
+    function showError(msg) {
+        document.getElementById("errorMsg").innerText = msg;
+        errorToast.show();
+    }
+
+    async function fetchItems() {
+        const res = await fetch(API_URL);
+        const items = await res.json();
+        const table = document.getElementById("itemsTable");
+        table.innerHTML = "";
+
+        items.forEach(item => {
+            table.innerHTML += `
+                <tr>
+                    <td>${item.id}</td>
+                    <td>${item.name}</td>
+                    <td>${item.description}</td>
+                    <td>${item.price}</td>
+                    <td>
+                        <button class="btn btn-warning btn-sm me-2"
+                            onclick="openEdit(${item.id}, '${item.name}', '${item.description}', ${item.price})">
+                            Edit
+                        </button>
+                        <button class="btn btn-danger btn-sm"
+                            onclick="deleteItem(${item.id})">
+                            Delete
+                        </button>
+                    </td>
+                </tr>
+            `;
+        });
+    }
+
+    async function createItem() {
+        try {
+            if (
+                nameInput.value.trim() === "" ||
+                descriptionInput.value.trim() === "" ||
+                priceInput.value.trim() === ""
+            ) {
+                showError("All fields are required");
+                return;
+            }
+
+            const payload = {
+                name: nameInput.value.trim(),
+                description: descriptionInput.value.trim(),
+                price: parseFloat(priceInput.value)
+            };
+
+            const res = await fetch(API_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+
+            if (!res.ok) {
+                const err = await res.json();
+                console.error(err);
+                showError(err.detail || "Create failed");
+                return;
+            }
+
+            nameInput.value = "";
+            descriptionInput.value = "";
+            priceInput.value = "";
+
+            fetchItems();
+            showSuccess("Item created successfully");
+
+        } catch (err) {
+            console.error(err);
+            showError("Create failed");
+        }
+    }
+
+    function openEdit(id, name, desc, price) {
+        editIdInput.value = id;
+        editNameInput.value = name;
+        editDescriptionInput.value = desc;
+        editPriceInput.value = price;
+        editModal.show();
+    }
+
+    async function updateItem() {
+        try {
+            if (
+                editNameInput.value.trim() === "" ||
+                editDescriptionInput.value.trim() === "" ||
+                editPriceInput.value.trim() === ""
+            ) {
+                showError("All fields are required");
+                return;
+            }
+
+            const payload = {
+                name: editNameInput.value.trim(),
+                description: editDescriptionInput.value.trim(),
+                price: parseFloat(editPriceInput.value)
+            };
+
+            const res = await fetch(`${API_URL}/${editIdInput.value}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+
+            if (!res.ok) {
+                const err = await res.json();
+                console.error(err);
+                showError(err.detail || "Update failed");
+                return;
+            }
+
+            editModal.hide();
+            fetchItems();
+            showSuccess("Item updated successfully");
+
+        } catch {
+            showError("Update failed");
+        }
+    }
+
+    async function deleteItem(id) {
+        try {
+            await fetch(`${API_URL}/${id}`, { method: "DELETE" });
+            fetchItems();
+            showSuccess("Item deleted successfully");
+        } catch {
+            showError("Delete failed");
+        }
+    }
+
+    fetchItems();
+</script>
+
+</body>
+</html>
